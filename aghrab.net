@@ -18,9 +18,6 @@ let peerName = ""
   , who = () => peerName || "هو";
 let ws, pos, typingTimer, lastTyping = 0, paired = false, status = "";
 // ===== المفضلة: رمز عشوائي مشترك يُحفظ في متصفحك فقط =====
-let coolUntil = 0
-  , coolT = 0;
-// انتظار «التالي» بعد الإكثار من التخطي السريع
 let nMe = 0
   , nPeer = 0;
 const FAV_MIN = 6;
@@ -285,8 +282,6 @@ function setPaired(v) {
     if (!v)
         greetEnd();
     paired = v;
-    clearTimeout(coolT);
-    coolTick();
     if (!v) {
         typingOff();
         window.kbReset && kbReset();
@@ -754,8 +749,6 @@ function connect(again) {
             line("انتهت المحادثة. اضغط «التالي» لشخص جديد.", "sys");
         } else if (m.type === "notice")
             line(m.text, "sys");
-        else if (m.type === "slow")
-            startCool(Math.min(60, Math.max(1, +m.wait || 5)));
         else if (m.type === "banned")
             home("banned");
         else if (m.type === "outside")
@@ -810,28 +803,7 @@ function start() {
         timeout: 30000
     });
 }
-function coolTick() {
-    const left = Math.ceil((coolUntil - Date.now()) / 1000)
-      , b = $("next");
-    // الانتظار يخص تخطي محادثة قائمة فقط؛ إذا غادر الطرف الثاني (أنت لست في محادثة) تقدر تبحث فوراً
-    if (left > 0 && paired) {
-        b.textContent = "التالي (" + left + ")";
-        b.disabled = true;
-        coolT = setTimeout(coolTick, 500);
-    } else {
-        b.textContent = "التالي";
-        b.disabled = false;
-    }
-}
-function startCool(sec) {
-    coolUntil = Date.now() + sec * 1000;
-    clearTimeout(coolT);
-    coolTick();
-    line("تخطيت بسرعة. انتظر " + sec + " ثواني قبل «التالي»، عطِ الناس فرصة يردون 🙏", "sys");
-}
 $("next").onclick = () => {
-    if (Date.now() < coolUntil)
-        return;
     ws && ws.readyState === 1 && find();
 }
 ;
